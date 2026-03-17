@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="酒手帖">
+<title>酒手帖</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #0d0a08;
+    color: #e8dcc8;
+    font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', Georgia, serif;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(180,120,40,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(120,60,20,0.1) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .line-deco { position: fixed; top: 0; width: 1px; height: 100%; z-index: 0; pointer-events: none; }
+  .line1 { right: 60px; background: linear-gradient(to bottom, transparent, rgba(180,140,60,0.15), transparent); }
+  .line2 { right: 90px; background: linear-gradient(to bottom, transparent, rgba(180,140,60,0.08), transparent); }
+  #app { position: relative; z-index: 1; padding-bottom: 80px; }
+  header { padding: 40px 24px 24px; border-bottom: 1px solid rgba(180,140,60,0.2); text-align: center; }
+  .header-sub { font-size: 11px; letter-spacing: 0.4em; color: #8a7450; margin-bottom: 8px; }
+  .header-title { font-size: 28px; font-weight: 700; color: #e8dcc8; letter-spacing: 0.15em; }
+  .header-count { font-size: 11px; color: #5a4a30; margin-top: 6px; letter-spacing: 0.2em; }
+  .record-item { display: flex; align-items: center; gap: 16px; padding: 18px 24px; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; transition: background 0.2s; }
+  .record-item:active { background: rgba(180,140,60,0.05); }
+  .record-index { min-width: 32px; height: 32px; border: 1px solid rgba(180,140,60,0.3); display: flex; align-items: center; justify-content: center; font-size: 11px; color: #8a7450; }
+  .record-info { flex: 1; min-width: 0; }
+  .record-name { font-size: 16px; font-weight: 600; color: #e8dcc8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .record-meta { font-size: 11px; color: #6a5a40; margin-top: 2px; }
+  .record-rating { text-align: right; }
+  .stars { font-size: 16px; color: #c8a040; }
+  .record-date { font-size: 10px; color: #5a4a30; margin-top: 2px; }
+  .empty { text-align: center; padding: 60px 24px; color: #5a4a30; font-size: 14px; }
+  .page { padding: 32px 24px; }
+  .back-btn { background: none; border: none; color: #8a7450; cursor: pointer; font-size: 13px; letter-spacing: 0.1em; padding: 0; margin-bottom: 24px; font-family: inherit; }
+  .detail-card { border: 1px solid rgba(180,140,60,0.2); padding: 28px 24px; position: relative; }
+  .corner { position: absolute; width: 12px; height: 12px; }
+  .corner-tl { top: 0; left: 0; border-top: 1px solid rgba(180,140,60,0.5); border-left: 1px solid rgba(180,140,60,0.5); }
+  .corner-tr { top: 0; right: 0; border-top: 1px solid rgba(180,140,60,0.5); border-right: 1px solid rgba(180,140,60,0.5); }
+  .corner-bl { bottom: 0; left: 0; border-bottom: 1px solid rgba(180,140,60,0.5); border-left: 1px solid rgba(180,140,60,0.5); }
+  .corner-br { bottom: 0; right: 0; border-bottom: 1px solid rgba(180,140,60,0.5); border-right: 1px solid rgba(180,140,60,0.5); }
+  .detail-date { font-size: 11px; color: #6a5a40; letter-spacing: 0.2em; margin-bottom: 6px; }
+  .detail-name { font-size: 22px; font-weight: 600; color: #e8dcc8; letter-spacing: 0.1em; margin-bottom: 4px; }
+  .detail-brewery { font-size: 13px; color: #8a7450; margin-bottom: 24px; }
+  .ratings-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .rating-cell { text-align: center; }
+  .rating-label { font-size: 10px; color: #6a5a40; letter-spacing: 0.1em; margin-bottom: 6px; }
+  .rating-stars { font-size: 18px; color: #c8a040; }
+  .rating-sub { font-size: 10px; color: #8a7450; margin-top: 4px; }
+  .memo-section { border-top: 1px solid rgba(180,140,60,0.1); padding-top: 16px; }
+  .memo-label { font-size: 10px; color: #6a5a40; letter-spacing: 0.2em; margin-bottom: 8px; }
+  .memo-text { font-size: 14px; color: #c8b890; line-height: 1.8; }
+  .delete-btn { margin-top: 24px; background: none; border: 1px solid rgba(180,60,60,0.3); color: #9a5040; padding: 12px; cursor: pointer; font-size: 12px; letter-spacing: 0.15em; width: 100%; font-family: inherit; }
+  .form-group { display: flex; flex-direction: column; gap: 20px; }
+  .field-label { font-size: 10px; color: #6a5a40; letter-spacing: 0.2em; margin-bottom: 6px; }
+  input[type=text], input[type=date], textarea { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid rgba(180,140,60,0.2); color: #e8dcc8; padding: 10px 12px; font-size: 14px; outline: none; font-family: inherit; }
+  textarea { resize: vertical; }
+  input::placeholder, textarea::placeholder { color: #4a3a20; }
+  .type-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .type-btn { padding: 6px 12px; font-size: 12px; background: transparent; border: 1px solid rgba(180,140,60,0.2); color: #6a5a40; cursor: pointer; letter-spacing: 0.05em; font-family: inherit; transition: all 0.15s; }
+  .type-btn.active { background: rgba(180,140,60,0.2); border-color: rgba(180,140,60,0.6); color: #c8a040; }
+  .star-row { display: flex; gap: 8px; }
+  .star-btn { flex: 1; padding: 8px 0; font-size: 22px; background: transparent; border: none; color: #3a3020; cursor: pointer; transition: color 0.1s; }
+  .star-btn.on { color: #c8a040; }
+  .submit-btn { background: rgba(180,140,60,0.15); border: 1px solid rgba(180,140,60,0.4); color: #c8a040; padding: 14px; font-size: 14px; letter-spacing: 0.2em; cursor: pointer; font-family: inherit; width: 100%; }
+  #fab { position: fixed; bottom: 32px; right: 32px; width: 56px; height: 56px; background: rgba(180,140,60,0.15); border: 1px solid rgba(180,140,60,0.5); color: #c8a040; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.4); z-index: 100; }
+</style>
+</head>
+<body>
+<div class="line-deco line1"></div>
+<div class="line-deco line2"></div>
+<div id="app">
+  <header>
+    <div class="header-sub">SAKE JOURNAL</div>
+    <h1 class="header-title">酒　手　帖</h1>
+    <div class="header-count" id="count-label"></div>
+  </header>
+  <div id="view-list"></div>
+  <div id="view-detail" style="display:none"></div>
+  <div id="view-form" style="display:none"></div>
+</div>
+<button id="fab" onclick="showForm()">＋</button>
+<script>
+const SAKE_TYPES = ["純米","吟醸","大吟醸","純米吟醸","純米大吟醸","本醸造","生酒","にごり酒","古酒"];
+function loadRecords() {
+  try { const d = localStorage.getItem('sake_records'); return d ? JSON.parse(d) : defaultRecords(); } catch(e) { return defaultRecords(); }
+}
+function saveRecords(records) { try { localStorage.setItem('sake_records', JSON.stringify(records)); } catch(e) {} }
+function defaultRecords() { return []; }
+let records = loadRecords();
+let currentView = 'list';
+let selectedId = null;
+let form = freshForm();
+function freshForm() { return { name:'', brewery:'', type:'', date: today(), taste:3, aroma:3, rating:3, memo:'' }; }
+function today() { return new Date().toISOString().slice(0,10); }
+function stars(n, total=5) { return '★'.repeat(n) + '☆'.repeat(total - n); }
+function render() {
+  document.getElementById('count-label').textContent = records.length + '本の記録';
+  document.getElementById('fab').style.display = currentView === 'list' ? 'flex' : 'none';
+  document.getElementById('view-list').style.display = currentView === 'list' ? 'block' : 'none';
+  document.getElementById('view-detail').style.display = currentView === 'detail' ? 'block' : 'none';
+  document.getElementById('view-form').style.display = currentView === 'form' ? 'block' : 'none';
+  if (currentView === 'list') renderList();
+  if (currentView === 'detail') renderDetail();
+  if (currentView === 'form') renderForm();
+}
+function renderList() {
+  const el = document.getElementById('view-list');
+  if (records.length === 0) { el.innerHTML = '<div class="empty">まだ記録がありません</div>'; return; }
+  el.innerHTML = records.map((r, i) => `<div class="record-item" onclick="showDetail(${r.id})"><div class="record-index">${String(i+1).padStart(2,'0')}</div><div class="record-info"><div class="record-name">${esc(r.name)}</div><div class="record-meta">${esc(r.brewery)}　${esc(r.type)}</div></div><div class="record-rating"><div class="stars">${stars(r.rating)}</div><div class="record-date">${r.date}</div></div></div>`).join('');
+}
+function renderDetail() {
+  const r = records.find(r => r.id === selectedId);
+  if (!r) { showList(); return; }
+  document.getElementById('view-detail').innerHTML = `<div class="page"><button class="back-btn" onclick="showList()">← 一覧に戻る</button><div class="detail-card"><div class="corner corner-tl"></div><div class="corner corner-tr"></div><div class="corner corner-bl"></div><div class="corner corner-br"></div><div class="detail-date">${r.date}</div><div class="detail-name">${esc(r.name)}</div><div class="detail-brewery">${esc(r.brewery)}　／　${esc(r.type)}</div><div class="ratings-grid"><div class="rating-cell"><div class="rating-label">総合評価</div><div class="rating-stars">${stars(r.rating)}</div></div><div class="rating-cell"><div class="rating-label">味わい</div><div class="rating-stars">${stars(r.taste)}</div><div class="rating-sub">${r.taste >= 3 ? '辛口' : '甘口'}</div></div><div class="rating-cell"><div class="rating-label">香り</div><div class="rating-stars">${stars(r.aroma)}</div><div class="rating-sub">${r.aroma >= 3 ? '華やか' : '穏やか'}</div></div></div>${r.memo ? `<div class="memo-section"><div class="memo-label">MEMO</div><div class="memo-text">${esc(r.memo)}</div></div>` : ''}</div><button class="delete-btn" onclick="deleteRecord(${r.id})">この記録を削除する</button></div>`;
+}
+function renderForm() {
+  document.getElementById('view-form').innerHTML = `<div class="page"><button class="back-btn" onclick="showList()">← 一覧に戻る</button><div class="form-group"><div><div class="field-label">銘柄名 *</div><input type="text" id="f-name" placeholder="例：獺祭 純米大吟醸"></div><div><div class="field-label">蔵元</div><input type="text" id="f-brewery" placeholder="例：旭酒造"></div><div><div class="field-label">種別</div><div class="type-grid" id="type-grid">${SAKE_TYPES.map(t => `<button class="type-btn" data-type="${t}" onclick="setType('${t}')">${t}</button>`).join('')}</div></div><div><div class="field-label">飲んだ日</div><input type="date" id="f-date" value="${form.date}"></div><div><div class="field-label">総合評価</div><div class="star-row" id="stars-rating">${[1,2,3,4,5].map(n=>`<button class="star-btn${n<=form.rating?' on':''}" onclick="setRating('rating',${n})">★</button>`).join('')}</div></div><div><div class="field-label">味わい（辛口 ←→ 甘口）</div><div class="star-row" id="stars-taste">${[1,2,3,4,5].map(n=>`<button class="star-btn${n<=form.taste?' on':''}" onclick="setRating('taste',${n})">★</button>`).join('')}</div></div><div><div class="field-label">香り（華やか ←→ 穏やか）</div><div class="star-row" id="stars-aroma">${[1,2,3,4,5].map(n=>`<button class="star-btn${n<=form.aroma?' on':''}" onclick="setRating('aroma',${n})">★</button>`).join('')}</div></div><div><div class="field-label">メモ</div><textarea id="f-memo" rows="3" placeholder="感想、合わせた料理など..."></textarea></div><button class="submit-btn" onclick="addRecord()">記　録　す　る</button></div></div>`;
+}
+function updateStars(key) {
+  const el = document.getElementById('stars-' + key);
+  if (!el) return;
+  el.querySelectorAll('.star-btn').forEach((btn, i) => { btn.classList.toggle('on', i < form[key]); });
+}
+function updateTypeButtons() {
+  const grid = document.getElementById('type-grid');
+  if (!grid) return;
+  grid.querySelectorAll('.type-btn').forEach(btn => { btn.classList.toggle('active', btn.dataset.type === form.type); });
+}
+function esc(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function showList() { currentView = 'list'; render(); }
+function showDetail(id) { selectedId = id; currentView = 'detail'; render(); }
+function showForm() { form = freshForm(); currentView = 'form'; render(); }
+function setType(t) { form.type = t; updateTypeButtons(); }
+function setRating(key, n) { form[key] = n; updateStars(key); }
+function addRecord() {
+  const name = (document.getElementById('f-name')||{}).value||'';
+  const brewery = (document.getElementById('f-brewery')||{}).value||'';
+  const date = (document.getElementById('f-date')||{}).value||form.date;
+  const memo = (document.getElementById('f-memo')||{}).value||'';
+  if (!name.trim()) { alert('銘柄名を入力してください'); return; }
+  records = [{ id: Date.now(), name: name.trim(), brewery: brewery.trim(), type: form.type, date, taste: form.taste, aroma: form.aroma, rating: form.rating, memo: memo.trim() }, ...records];
+  saveRecords(records);
+  showList();
+}
+function deleteRecord(id) {
+  if (!confirm('この記録を削除しますか？')) return;
+  records = records.filter(r => r.id !== id);
+  saveRecords(records);
+  showList();
+}
+render();
+</script>
+</body>
+</html>
